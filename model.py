@@ -1,51 +1,30 @@
-from tensorflow.keras.layers import Conv2D , BatchNormalization, MaxPool2D, Activation
-from tensorflow.keras.models import Model 
-from tensorflow.keras.layers import Conv2DTranspose, Concatenate, Input
+"""Backward-compatible exports for segmentation architectures."""
 
-def conv_blocks(inputs, num_filters):
-    x = Conv2D(num_filters, 2, padding ="same")(inputs)
-    x = BatchNormalization()(x)
-    x = Activation("relu")(x)
+from pathlib import Path
+import sys
 
-    x = Conv2D(num_filters, 2, padding ="same")(inputs)
-    x = BatchNormalization()(x)
-    x = Activation("relu")(x)
+SRC = Path(__file__).resolve().parent / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
 
-    return x 
+from retina_seg.models import (  # noqa: E402
+    build_attention_resunet,
+    build_model,
+    build_unet,
+    conv_block,
+    decoder_block,
+    encoder_block,
+)
 
-def ecncoder_block(inputs, num_filters):
-    x = conv_blocks(inputs, num_filters)
-    p = MaxPool2D((2,2))(x)
-    return x,p
-
-def decoder_block(inputs, skip_features, num_filters):
-    x = Conv2DTranspose(num_filters, (2,2), strides=2, padding="same")(inputs)
-    x = Concatenate()([x,skip_features])
-    return x 
-
-def build_unet(input_shape):
-    inputs = Input(input_shape)
-
-
-    s1, p1 = ecncoder_block(inputs, 64)
-    s2, p2 = ecncoder_block(p1, 128)
-    s3, p3 = ecncoder_block(p2, 256)
-    s4, p4 = ecncoder_block(p3, 512)
-
-    b1 = conv_blocks(p4, 1024)
-
-    d1 = decoder_block(b1, s4, 512)
-    d2 = decoder_block(d1, s3, 256)
-    d3 = decoder_block(d2, s2, 128)
-    d4 = decoder_block(d3, s1, 64)
-
-
-    outputs = Conv2D(1,1 , padding="same", activation="sigmoid")(d4)
-
-    model = Model(inputs , outputs, name="UNET")
-    return model 
+__all__ = [
+    "build_attention_resunet",
+    "build_model",
+    "build_unet",
+    "conv_block",
+    "decoder_block",
+    "encoder_block",
+]
 
 if __name__ == "__main__":
-    input_shape = (512, 512, 3)
-    model = build_unet(input_shape)
+    model = build_unet((512, 512, 3))
     model.summary()

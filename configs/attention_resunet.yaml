@@ -1,0 +1,40 @@
+name: attention_resunet
+seed: 42
+
+data:
+  root_dir: .
+  image_size: [512, 512]
+  preprocessing: clahe_green_3ch  # raw | clahe_rgb | clahe_green_3ch
+  val_split: 0.2
+  use_fov_mask: true
+  augment: true
+  cache_in_memory: true
+
+model:
+  architecture: attention_resunet # unet | attention_resunet
+  base_filters: 32
+  dropout_rate: 0.15
+
+loss:
+  name: tversky                   # dice | bce_dice | tversky
+  bce_weight: 0.5
+  dice_weight: 0.5
+  tversky_alpha: 0.3
+  tversky_beta: 0.7
+
+training:
+  batch_size: 4
+  epochs: 100
+  learning_rate: 0.0003
+  lr_patience: 8
+  lr_factor: 0.5
+  min_lr: 0.000001
+  early_stopping_patience: 12
+  n_folds: 1
+
+evaluation:
+  threshold: null
+  save_visuals: true
+  compare_second_observer: true
+
+output_dir: outputs/attention_resunet

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retina-vessel-seg"
+version = "1.0.0"
+description = "Reproducible, leak-free retinal blood vessel segmentation pipeline (U-Net & Residual Attention U-Net) benchmarked on DRIVE."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "tensorflow>=2.16",
+    "tensorboard>=2.16",
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "opencv-python>=4.9",
+    "albumentations>=1.4",
+    "imageio>=2.34",
+    "scikit-learn>=1.4",
+    "PyYAML>=6.0",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+retina-train = "retina_seg.train:main"
+retina-eval = "retina_seg.evaluate:main"
+retina-ensemble = "retina_seg.ensemble:main"
+retina-predict = "retina_seg.predict:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

@@ -153,6 +153,7 @@ activemq-data/
 .env
 .envrc
 .venv
+.venv-*
 env/
 venv/
 ENV/
@@ -221,3 +222,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project artifacts & generated data
+files/
+outputs/
+logs/
+results/
+new_data/
+new_data_png/
+*.keras
+*.h5

@@ -1,114 +1,33 @@
-import os 
-import numpy as np 
-import cv2 
-from glob import glob 
-from tqdm import tqdm
-import imageio 
-from albumentations import HorizontalFlip , VerticalFlip, ElasticTransform, GridDistortion, OpticalDistortion, CoarseDropout
+"""Lossless DRIVE dataset preparation script (replaces legacy lossy JPEG export)."""
+
+from pathlib import Path
+import argparse
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from retina_seg.data import export_lossless_dataset  # noqa: E402
 
 
-def create_dir(path):
-    if not os.path.exists(path):
-        os.makedirs(path)
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Export raw DRIVE dataset as lossless PNGs.")
+    parser.add_argument("--root-dir", default=str(ROOT), help="Directory containing training/ and test/.")
+    parser.add_argument("--output-dir", default=str(ROOT / "new_data_png"), help="Destination directory.")
+    parser.add_argument("--preprocessing", default="clahe_rgb", choices=["raw", "clahe_rgb", "clahe_green_3ch"])
+    parser.add_argument("--size", type=int, default=512, help="Square target resolution.")
+    args = parser.parse_args()
 
-def load_data(path):
-    """ X = Images and Y = masks """
+    export_lossless_dataset(
+        root_dir=args.root_dir,
+        output_dir=args.output_dir,
+        image_size=(args.size, args.size),
+        preprocessing=args.preprocessing,
+    )
+    print(f"Exported lossless PNG dataset to {args.output_dir}")
 
-    train_x = sorted(glob(os.path.join(path , "training", "images", "*.tif")))
-    train_y = sorted(glob(os.path.join(path , "training", "1st_manual", "*.gif")))
-
-    test_x = sorted(glob(os.path.join(path, "test", "images", "*.tif")))
-    test_y = sorted(glob(os.path.join(path, "test", "1st_manual", "*.gif")))
-
-    return (train_x , train_y), (test_x, test_y)
-
-def augment_data(images, masks , save_path, augment= True):
-    H = 512
-    W = 512
-
-    for idx , (x,y) in tqdm(enumerate(zip(images, masks)), total=len(images)):
-        """ Extracting names """
-        name = os.path.splitext(os.path.basename(x))[0]
-
-        """ Reading image and mask """
-        x = cv2.imread(x, cv2.IMREAD_COLOR)
-        y = imageio.mimread(y)[0]
-
-        if augment == True:
-            aug = HorizontalFlip(p=1.0)
-            augmented = aug(image=x, mask=y)
-            x1 = augmented["image"]
-            y1 = augmented["mask"]
-
-
-            aug = VerticalFlip(p=1.0)
-            augmented = aug(image=x, mask=y)
-            x2 = augmented["image"]
-            y2 = augmented["mask"]
-
-            aug = ElasticTransform(p=1, alpha=120, sigma=120 * 0.05)
-            augmented = aug(image=x, mask=y)
-            x3 = augmented["image"]
-            y3 = augmented["mask"]
-
-            aug = GridDistortion(p=1)
-            augmented = aug(image=x, mask=y)
-            x4 = augmented['image']
-            y4 = augmented['mask']
-
-            aug = OpticalDistortion(p=1, distort_limit=2)
-            augmented = aug(image=x, mask=y)
-            x5 = augmented['image']
-            y5 = augmented['mask']
-
-            X = [x, x1, x2, x3, x4, x5]
-            Y = [y, y1, y2, y3, y4, y5]
-
-        else:
-            X = [x]
-            Y = [y]
-
-        index = 0 
-        for i,m in zip(X, Y):
-            i = cv2.resize(i, (W,H))
-            m = cv2.resize(m, (W,H))
-
-            if len(X) == 1:
-                tmp_image_name = f"{name}.jpg"
-                tmp_mask_name = f"{name}.jpg"
-
-            else:
-                tmp_image_name = f"{name}_{index}.jpg"
-                tmp_mask_name = f"{name}_{index}.jpg"
-
-            image_path = os.path.join(save_path, "image", tmp_image_name)
-            mask_path = os.path.join(save_path, "mask", tmp_mask_name)
-
-            
-            if not cv2.imwrite(image_path, i):
-                raise OSError(f"Could not write image: {image_path}")
-            if not cv2.imwrite(mask_path, m):
-                raise OSError(f"Could not write mask: {mask_path}")
-
-            index += 1
 
 if __name__ == "__main__":
-    np.random.seed(42)
-    """ Load the data """
-    data_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    (train_x, train_y), (test_x, test_y) = load_data(data_path)
-
-    print(f"Train: {len(train_x)} - {len(train_y)}")
-    print(f"Test: {len(test_x)} - {len(test_y)}")
-
-    """ Creating directories """
-    output_path = os.path.join(data_path, "new_data")
-    create_dir(os.path.join(output_path, "train", "image"))
-    create_dir(os.path.join(output_path, "train", "mask"))
-    create_dir(os.path.join(output_path, "test", "image"))
-    create_dir(os.path.join(output_path, "test", "mask"))
-
-    print("Data Augmentation Started")
-
-    augment_data(train_x, train_y, os.path.join(output_path, "train"), augment=True)
-    augment_data(test_x, test_y, os.path.join(output_path, "test"), augment=False)
+    main()
